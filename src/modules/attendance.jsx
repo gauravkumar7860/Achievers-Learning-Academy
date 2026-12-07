@@ -44,17 +44,56 @@ function QRScanner({ onCode, onClose }) {
   return (<div className="scan"><video ref={video} playsInline muted />{err && <p className="error">{err}</p>}<p className="scan-hint">Hold the student's QR card in front of the camera</p><button className="btn" onClick={onClose}>Close scanner</button></div>)
 }
 
+/* ---------- spoken messages (uses the phone's built-in voice, nothing to install or pay) ---------- */
+const VKEY = 'ala_voice'
+const MSG = {
+  'en-IN': { in: 'Thank you, {name}. Welcome to Achievers Learning Academy.', out: 'Goodbye, {name}. Take care. See you tomorrow.', already_in: '{name}, your attendance is already marked.', already_out: '{name}, your leaving time is already marked.', error: 'Sorry, attendance could not be marked.' },
+  'hi-IN': { in: 'धन्यवाद {name}। अचीवर्स लर्निंग एकेडमी में आपका स्वागत है।', out: 'अलविदा {name}। अपना ध्यान रखना, कल मिलते हैं।', already_in: '{name}, आपकी उपस्थिति पहले से दर्ज है।', already_out: '{name}, आपकी छुट्टी का समय पहले से दर्ज है।', error: 'क्षमा करें, उपस्थिति दर्ज नहीं हो सकी।' },
+  'pa-IN': { in: 'ਧੰਨਵਾਦ {name}। ਅਚੀਵਰਜ਼ ਲਰਨਿੰਗ ਅਕੈਡਮੀ ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ।', out: 'ਅਲਵਿਦਾ {name}। ਆਪਣਾ ਖ਼ਿਆਲ ਰੱਖਣਾ, ਕੱਲ੍ਹ ਮਿਲਦੇ ਹਾਂ।', already_in: '{name}, ਤੁਹਾਡੀ ਹਾਜ਼ਰੀ ਪਹਿਲਾਂ ਹੀ ਲੱਗ ਚੁੱਕੀ ਹੈ।', already_out: '{name}, ਤੁਹਾਡੀ ਛੁੱਟੀ ਦਾ ਸਮਾਂ ਪਹਿਲਾਂ ਹੀ ਦਰਜ ਹੈ।', error: 'ਮਾਫ਼ ਕਰਨਾ, ਹਾਜ਼ਰੀ ਦਰਜ ਨਹੀਂ ਹੋ ਸਕੀ।' } }
+const PRESETS = {
+  in: ['Thank you, {name}. Welcome to Achievers Learning Academy.', '{greeting}, {name}! Welcome.', 'Welcome, {name}. Have a great class.', '{name}, attendance marked at {time}. Learn, grow, achieve!'],
+  out: ['Goodbye, {name}. Take care. See you tomorrow.', 'Thank you, {name}. Study well and take care.', 'Well done today, {name}. See you tomorrow.', '{name}, leaving time marked at {time}.'] }
+const LABELS = { in: 'When a student arrives', out: 'When a student leaves', already_in: 'Arrival already marked', already_out: 'Leaving already marked', error: 'If something goes wrong' }
+const LANGS = { 'en-IN': 'English', 'hi-IN': 'Hindi', 'pa-IN': 'Punjabi' }
+const loadVoice = () => { try { return { on: true, lang: 'en-IN', first: true, msgs: {}, ...JSON.parse(localStorage.getItem(VKEY) || '{}') } } catch { return { on: true, lang: 'en-IN', first: true, msgs: {} } } }
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
+function speak(text, lang) {
+  const sp = window.speechSynthesis; if (!sp || !text) return
+  sp.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = 0.95
+  const vs = sp.getVoices(), v = vs.find(x => x.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()) || vs.find(x => x.lang.toLowerCase().startsWith(lang.slice(0, 2)))
+  if (v) u.voice = v; sp.speak(u)
+}
+const template = (voice, kind) => voice.msgs?.[voice.lang]?.[kind] ?? MSG[voice.lang][kind]
+const fillMsg = (t, name, time) => t.replace(/\{name\}/g, name).replace(/\{time\}/g, time || '').replace(/\{greeting\}/g, greeting())
+
+function VoicePanel({ voice, setVoice }) {
+  const setMsg = (k, v) => setVoice({ ...voice, msgs: { ...voice.msgs, [voice.lang]: { ...(voice.msgs[voice.lang] || {}), [k]: v } } })
+  return (<div className="card voice"><h3>🔊 Voice messages</h3>
+    <div className="filters"><label className="inl"><input type="checkbox" checked={voice.on} onChange={e => setVoice({ ...voice, on: e.target.checked })} /> Speak after marking</label>
+      <label className="inl"><input type="checkbox" checked={voice.first} onChange={e => setVoice({ ...voice, first: e.target.checked })} /> Say first name only</label>
+      <select value={voice.lang} onChange={e => setVoice({ ...voice, lang: e.target.value })}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+    {Object.keys(LABELS).map(k => <label key={k}>{LABELS[k]}<input list={'pre-' + k} value={template(voice, k)} onChange={e => setMsg(k, e.target.value)} />
+      {voice.lang === 'en-IN' && PRESETS[k] && <datalist id={'pre-' + k}>{PRESETS[k].map(t => <option key={t} value={t} />)}</datalist>}</label>)}
+    <p className="muted small">Use <code>{'{name}'}</code>, <code>{'{time}'}</code> and <code>{'{greeting}'}</code> (Good morning / afternoon / evening) in a message. Tap a box above to see English suggestions. Hindi and Punjabi need that voice on your phone (Android Settings → Text-to-speech).</p>
+    <p><button className="btn sm" onClick={() => speak(fillMsg(template(voice, 'in'), 'Tarun', '04:32 PM'), voice.lang)}>🔊 Test arrival voice</button> <button className="btn ghost sm" onClick={() => speak(fillMsg(template(voice, 'out'), 'Tarun', '06:10 PM'), voice.lang)}>Test leaving voice</button> <button className="btn ghost sm" onClick={() => setVoice({ ...voice, msgs: { ...voice.msgs, [voice.lang]: {} } })}>Reset messages</button></p></div>)
+}
+
 /* ---------- admin: tap / scan to mark attendance (made for the phone) ---------- */
 export function MarkAttendance() {
   const [mode, setMode] = useState('in'); const [q, setQ] = useState(''); const [cls, setCls] = useState(''); const [scan, setScan] = useState(false); const [msg, setMsg] = useState(null); const [tick, setTick] = useState(0)
+  const [voice, setVoiceState] = useState(loadVoice); const [showVoice, setShowVoice] = useState(false)
+  const setVoice = v => { setVoiceState(v); try { localStorage.setItem(VKEY, JSON.stringify(v)) } catch { /* ignore */ } }
   const [students, loading] = useStudents(); const [classes] = useClasses()
   const [recs] = useLoad(() => supabase.from('attendance').select('student_id,status,in_time,out_time').eq('att_date', today()), [tick])
   const byId = Object.fromEntries(recs.map(r => [r.student_id, r]))
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 3200); return () => clearTimeout(t) }, [msg])
+  const say = (kind, name, time) => { if (voice.on) speak(fillMsg(template(voice, kind), voice.first && name ? name.split(' ')[0] : name || '', time), voice.lang) }
   const show = (r, error) => {
-    if (error) return setMsg({ kind: 'bad', title: 'Could not mark', sub: error.message })
+    if (error) { say('error'); return setMsg({ kind: 'bad', title: 'Could not mark', sub: error.message }) }
     const verb = r.mode === 'in' ? 'Arrived' : 'Left'
-    setMsg(r.result === 'marked' ? { kind: 'ok', title: `Thank you, ${r.name}!`, sub: `${verb} at ${r.time}` } : { kind: 'warn', title: r.name, sub: `Already marked — ${verb.toLowerCase()} at ${r.time}` }); setTick(t => t + 1)
+    if (r.result === 'marked') { say(r.mode, r.name, r.time); setMsg({ kind: 'ok', title: `Thank you, ${r.name}!`, sub: `${verb} at ${r.time}` }) }
+    else { say('already_' + r.mode, r.name, r.time); setMsg({ kind: 'warn', title: r.name, sub: `Already marked — ${verb.toLowerCase()} at ${r.time}` }) }
+    setTick(t => t + 1)
   }
   const mark = async s => { const { data, error } = await supabase.rpc('mark_attendance', { p_student: s.id, p_mode: mode }); show(data, error) }
   const byCode = async code => { const { data, error } = await supabase.rpc('mark_attendance_by_code', { p_code: code, p_mode: mode }); show(data, error) }
@@ -63,6 +102,8 @@ export function MarkAttendance() {
   return (<Page title="Mark Attendance" action={<button className="btn" onClick={() => setScan(true)}>Scan QR</button>}>
     <div className="grid stats"><div className="card stat"><b>{dmy(today())}</b><span>Today</span></div><div className="card stat"><b>{inCount}</b><span>Present today</span></div><div className="card stat"><b>{Math.max(0, students.length - inCount)}</b><span>Not yet arrived</span></div></div>
     <div className="seg"><button className={mode === 'in' ? 'on' : ''} onClick={() => setMode('in')}>Arriving</button><button className={mode === 'out' ? 'on' : ''} onClick={() => setMode('out')}>Leaving</button></div>
+    <p><button className="btn ghost sm" onClick={() => setVoice({ ...voice, on: !voice.on })}>{voice.on ? '🔊 Voice on' : '🔇 Voice off'}</button> <button className="btn ghost sm" onClick={() => setShowVoice(!showVoice)}>{showVoice ? 'Close voice settings' : 'Voice settings'}</button></p>
+    {showVoice && <VoicePanel voice={voice} setVoice={setVoice} />}
     <Filters q={q} setQ={setQ} cls={cls} setCls={setCls} classes={classes} />
     {loading ? <Loading /> : list.length === 0 ? <Empty>No students found.</Empty> : <div className="sgrid">{list.map(s => <Box key={s.id} s={s} badge={badge(s)} onClick={() => mark(s)} />)}</div>}
     {scan && <QRScanner onCode={byCode} onClose={() => setScan(false)} />}
