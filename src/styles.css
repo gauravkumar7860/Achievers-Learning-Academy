@@ -285,3 +285,14 @@ html{scroll-behavior:smooth}
 .grid.stats{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-bottom:18px}
 .grid.stats .card{margin:0}
 .grid + .grid,.grid.stats + .grid.stats{margin-top:18px}
+
+/* ===== dashboard: recent activity + fee status chart ===== */
+.dash-two{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start;margin-top:6px}
+.dash-two>div>h3,.fc-head h3{margin:6px 0 10px}
+.fc-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.fc-head select{width:auto;padding:7px 12px;border-radius:999px;font-weight:500}
+.fc-card{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px}
+.donut{width:min(250px,70%);height:auto}.donut .d-big{font-size:30px;font-weight:700;fill:#12295a}.donut .d-small{font-size:12px;fill:#6b7488}
+.fc-legend{width:100%}.fc-row{display:grid;grid-template-columns:14px 1fr auto 44px;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;transition:background .15s}.fc-row.hot,.fc-row:hover{background:#f1f6ff}
+.fc-row i{width:12px;height:12px;border-radius:50%}.fc-row small{color:#6b7488;text-align:right}
+.fc-total{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:6px;padding:12px 10px 0;color:#12295a}
+@media(max-width:960px){.dash-two{grid-template-columns:1fr}}
