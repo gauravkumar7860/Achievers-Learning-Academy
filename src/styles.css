@@ -280,3 +280,8 @@ html{scroll-behavior:smooth}
 @media(max-width:1180px){.adm-b{padding:10px 11px;font-size:.84rem}.adm-cta span{display:none}.adm-cta{padding:12px}}
 @media(max-width:960px){.adm-nav{display:none}.adm-burger{display:grid}.adm-bar{padding:9px 14px}.adm-content{padding:18px 14px 60px}.adm-brand small{display:none}.adm-pgrid{grid-template-columns:1fr}}
 @media print{.adm-top{display:none!important}}
+
+/* ===== fix: stat cards were touching each other ===== */
+.grid.stats{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-bottom:18px}
+.grid.stats .card{margin:0}
+.grid + .grid,.grid.stats + .grid.stats{margin-top:18px}
