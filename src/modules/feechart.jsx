@@ -33,9 +33,9 @@ export default function FeeStatusChart() {
   const arcs = parts.map(p => { const len = total ? (p.v / total) * C : 0, a = { ...p, len, off: acc }; acc += len; return a })
   const cur = hot ? parts.find(p => p.k === hot) : null
   const rate = total ? Math.round(received / total * 100) : 0
-  return (<div className="fee-chart"><div className="fc-head"><h3>Fee status</h3>
+  return (<div className="card fee-chart"><div className="fc-head"><h3>Fee status</h3>
     <select value={month} onChange={e => setMonth(e.target.value)} aria-label="Month"><option value="all">All till date</option>{months.map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}</select></div>
-    <div className="card fc-card">{loading ? <p className="muted pad">Loading…</p> : total === 0 ? <p className="muted pad">No fees to show for this period.</p> : <>
+    {loading ? <p className="muted pad">Loading…</p> : total === 0 ? <p className="muted pad">No fees to show for this period.</p> : <>
       <svg viewBox="0 0 200 200" className="donut" role="img" aria-label="Fee status chart">
         <circle cx="100" cy="100" r={R} fill="none" stroke="#eef2f9" strokeWidth="34" />
         {arcs.filter(a => a.len > 0).map(a => <circle key={a.k} cx="100" cy="100" r={R} fill="none" stroke={a.c} strokeWidth={hot === a.k ? 40 : 34} strokeDasharray={`${ready ? Math.max(a.len - 1.5, 0.5) : 0} ${C}`} strokeDashoffset={-a.off} transform="rotate(-90 100 100)"
@@ -44,5 +44,5 @@ export default function FeeStatusChart() {
         <text x="100" y="114" textAnchor="middle" className="d-small">{cur ? cur.label.split(' (')[0] : 'collected'}</text></svg>
       <div className="fc-legend">{parts.map(p => <div key={p.k} className={'fc-row' + (hot === p.k ? ' hot' : '')} onMouseEnter={() => setHot(p.k)} onMouseLeave={() => setHot(null)}>
         <i style={{ background: p.c }} /><span>{p.label}</span><b>{money(p.v)}</b><small>{total ? Math.round(p.v / total * 100) : 0}%</small></div>)}
-        <div className="fc-total"><span>Total billed</span><b>{money(total)}</b></div></div></>}</div></div>)
+        <div className="fc-total"><span>Total billed</span><b>{money(total)}</b></div></div></>}</div>)
 }

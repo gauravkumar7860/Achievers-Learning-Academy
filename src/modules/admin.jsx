@@ -5,6 +5,8 @@ import { Empty, Loading, Page, confirmDo, fmt, fdt, Pager, DateInput, ActionMenu
 import { downloadCSV, tablePDF } from './feeutil.js'
 import BulkImport from './bulk.jsx'
 import FeeStatusChart from './feechart.jsx'
+import { TodayCard, QuickActions } from './dashboxes.jsx'
+const NICE = { 'fee.payment': 'Fee payment recorded', 'fee.import': 'Fee history imported', 'student.create': 'Student added', 'student.edit': 'Student details edited', 'student.status': 'Student status changed', 'student.delete': 'Student deleted', 'student.password_reset': 'Password reset', 'student.bulk_import': 'Students imported', 'attendance.set': 'Attendance corrected', 'leave.start': 'Leave started', 'leave.rejoin': 'Rejoining recorded', 'material.create': 'Study material uploaded', 'material.publish': 'Material published', 'material.unpublish': 'Material unpublished', 'announcement.publish': 'Announcement published' }
 
 export function Dashboard() {
   const [stats, loading] = useLoad(async () => {
@@ -18,7 +20,7 @@ export function Dashboard() {
       enquiries: await c(supabase.from('admission_enquiries').select('*', { count: 'exact', head: true }).eq('status', 'new')),
     }] }
   }, [])
-  const [logs] = useLoad(() => supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(6), [])
+  const [logs] = useLoad(() => supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(8), [])
   const [fee] = useLoad(async () => {
     const t = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), in7 = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)
     const rows = (await supabase.from('fee_invoices').select('balance,due_date').gt('balance', 0)).data || []
@@ -31,7 +33,8 @@ export function Dashboard() {
   return (<Page title="Dashboard">{loading || !s ? <Loading /> : <div className="grid stats">
     {[['Total students', s.total], ['Active', s.active], ['Inactive', s.inactive], ['New admissions (30 days)', s.fresh], ['New enquiries', s.enquiries]].map(([t, v]) => <div className="card stat" key={t}><b>{v}</b><span>{t}</span></div>)}</div>}
     {f && <div className="grid stats"><div className="card stat"><b>{'₹' + f.collected.toLocaleString('en-IN')}</b><span>Fees collected this month</span></div><div className="card stat"><b>{'₹' + f.pending.toLocaleString('en-IN')}</b><span>Pending fees</span></div><div className="card stat"><b>{f.due7}</b><span>Fee due dates in next 7 days</span></div></div>}
-    <div className="dash-two"><div><h3>Recent Activity</h3><div className="card">{logs.length === 0 ? <Empty>No activity yet.</Empty> : logs.map(l => <p key={l.id} className="row"><b>{l.action}</b><small>{fdt(l.created_at)}</small></p>)}</div></div><FeeStatusChart /></div></Page>)
+    <div className="dash-two"><div className="dash-left"><TodayCard active={s ? s.active : 0} /><QuickActions /></div><FeeStatusChart /></div>
+    <h3 className="dash-h">Recent Activity</h3><div className="card">{logs.length === 0 ? <Empty>No activity yet.</Empty> : logs.map(l => <p key={l.id} className="row"><b>{NICE[l.action] || l.action}</b><small>{fdt(l.created_at)}</small></p>)}</div></Page>)
 }
 
 export function Students() {
