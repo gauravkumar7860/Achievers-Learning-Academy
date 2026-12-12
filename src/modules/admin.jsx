@@ -4,6 +4,7 @@ import { useLoad } from '../auth.jsx'
 import { Empty, Loading, Page, confirmDo, fmt, fdt, Pager, DateInput, ActionMenu } from './ui.jsx'
 import { downloadCSV, tablePDF } from './feeutil.js'
 import BulkImport from './bulk.jsx'
+import FeeStatusChart from './feechart.jsx'
 
 export function Dashboard() {
   const [stats, loading] = useLoad(async () => {
@@ -30,7 +31,7 @@ export function Dashboard() {
   return (<Page title="Dashboard">{loading || !s ? <Loading /> : <div className="grid stats">
     {[['Total students', s.total], ['Active', s.active], ['Inactive', s.inactive], ['New admissions (30 days)', s.fresh], ['New enquiries', s.enquiries]].map(([t, v]) => <div className="card stat" key={t}><b>{v}</b><span>{t}</span></div>)}</div>}
     {f && <div className="grid stats"><div className="card stat"><b>{'₹' + f.collected.toLocaleString('en-IN')}</b><span>Fees collected this month</span></div><div className="card stat"><b>{'₹' + f.pending.toLocaleString('en-IN')}</b><span>Pending fees</span></div><div className="card stat"><b>{f.due7}</b><span>Fee due dates in next 7 days</span></div></div>}
-    <h3>Recent Activity</h3><div className="card">{logs.length === 0 ? <Empty>No activity yet.</Empty> : logs.map(l => <p key={l.id} className="row"><b>{l.action}</b><small>{fdt(l.created_at)}</small></p>)}</div></Page>)
+    <div className="dash-two"><div><h3>Recent Activity</h3><div className="card">{logs.length === 0 ? <Empty>No activity yet.</Empty> : logs.map(l => <p key={l.id} className="row"><b>{l.action}</b><small>{fdt(l.created_at)}</small></p>)}</div></div><FeeStatusChart /></div></Page>)
 }
 
 export function Students() {
