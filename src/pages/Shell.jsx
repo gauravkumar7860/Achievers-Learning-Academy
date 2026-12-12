@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 import { supabase } from '../supabase.js'
 import { fdt } from '../modules/ui.jsx'
+import AdminNav from './AdminNav.jsx'
 
 function Bell() {
   const { profile } = useAuth(); const nav = useNavigate()
@@ -30,6 +31,7 @@ function Bell() {
 
 export default function Shell({ title, modules, base, bell }) {
   const { profile, signOut } = useAuth(); const [menu, setMenu] = useState(false)
+  if (title === 'Admin') return (<div className="adm"><AdminNav name={profile.full_name} onLogout={signOut} /><section className="content adm-content"><Outlet /></section></div>)
   return (
     <div className="shell">
       <aside className={menu ? 'side open' : 'side'}>
